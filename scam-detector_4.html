@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCAM RADAR — Can You Spot It?</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0a;
+  --surface: #111;
+  --surface2: #1a1a1a;
+  --surface3: #222;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f5f0e8;
+  --muted: #666;
+  --muted2: #444;
+  --red: #ff3b3b;
+  --red-bg: rgba(255,59,59,0.1);
+  --red-border: rgba(255,59,59,0.25);
+  --green: #00e676;
+  --green-bg: rgba(0,230,118,0.1);
+  --green-border: rgba(0,230,118,0.25);
+  --amber: #ffb800;
+  --amber-bg: rgba(255,184,0,0.1);
+  --amber-border: rgba(255,184,0,0.25);
+  --cyan: #00d4ff;
+  --mono: 'Space Mono', monospace;
+  --display: 'Unbounded', sans-serif;
+  --body: 'DM Sans', sans-serif;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--body)}
+
+/* ── SCANLINES OVERLAY ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.15) 2px,rgba(0,0,0,0.15) 4px);
+  pointer-events:none;z-index:1000;opacity:0.4
+}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* ── LANDING ── */
+#landing{
+  align-items:center;justify-content:center;
+  background: radial-gradient(ellipse at 30% 20%, rgba(255,59,59,0.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(0,212,255,0.05) 0%, transparent 50%),
+              var(--bg);
+  min-height:100vh;padding:2rem;text-align:center;position:relative;overflow:hidden
+}
+
+.grid-bg{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse at center,black 30%,transparent 80%)
+}
+
+.landing-inner{position:relative;z-index:1;max-width:560px;width:100%}
+
+.radar-icon{
+  width:80px;height:80px;border-radius:50%;
+  border:2px solid var(--red);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 2rem;
+  position:relative;
+  animation:radarPulse 2s ease-in-out infinite
+}
+
+.radar-icon::before{
+  content:'';position:absolute;inset:-8px;border-radius:50%;
+  border:1px solid rgba(255,59,59,0.3);animation:radarPulse 2s ease-in-out infinite 0.5s
+}
+
+.radar-icon::after{
+  content:'';position:absolute;inset:-16px;border-radius:50%;
+  border:1px solid rgba(255,59,59,0.15);animation:radarPulse 2s ease-in-out infinite 1s
+}
+
+@keyframes radarPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.6;transform:scale(1.05)}}
+
+.radar-inner{font-size:32px}
+
+.eyebrow{
+  font-family:var(--mono);font-size:11px;letter-spacing:0.3em;text-transform:uppercase;
+  color:var(--red);margin-bottom:1rem;
+}
+
+.landing-title{
+  font-family:var(--display);font-size:clamp(36px,8vw,64px);
+  font-weight:900;line-height:1;letter-spacing:-2px;
+  margin-bottom:0.5rem
+}
+
+.landing-title .line2{color:var(--red)}
+
+.landing-tagline{
+  font-family:var(--mono);font-size:13px;color:var(--muted);
+  margin-bottom:2.5rem;line-height:1.6
+}
+
+.landing-tagline span{color:var(--amber)}
+
+.difficulty-row{display:flex;gap:10px;justify-content:center;margin-bottom:1.5rem;flex-wrap:wrap}
+
+.diff-btn{
+  padding:10px 20px;border-radius:4px;border:1px solid var(--border2);
+  background:transparent;color:var(--muted);font-family:var(--mono);font-size:12px;
+  cursor:pointer;transition:all 0.2s;letter-spacing:0.1em;text-transform:uppercase
+}
+.diff-btn:hover{border-color:var(--amber);color:var(--amber)}
+.diff-btn.selected{border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
+
+.start-btn{
+  width:100%;max-width:320px;padding:16px 24px;
+  background:var(--red);border:none;border-radius:4px;
+  font-family:var(--display);font-size:15px;font-weight:700;
+  color:#fff;cursor:pointer;letter-spacing:0.05em;
+  transition:all 0.2s;position:relative;overflow:hidden
+}
+.start-btn::before{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);
+  transition:left 0.4s
+}
+.start-btn:hover::before{left:100%}
+.start-btn:hover{background:#ff5555;transform:translateY(-1px)}
+
+/* ── HUD ── */
+.hud{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;border-bottom:1px solid var(--border);
+  background:var(--surface);flex-shrink:0;flex-wrap:wrap;gap:10px
+}
+.hud-brand{font-family:var(--display);font-size:13px;font-weight:700;color:var(--red);letter-spacing:0.05em}
+.hud-stats{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hud-stat{display:flex;flex-direction:column;align-items:center}
+.hud-stat-val{font-family:var(--mono);font-size:18px;font-weight:700;line-height:1}
+.hud-stat-lbl{font-size:9px;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.hud-timer{
+  font-family:var(--mono);font-size:22px;font-weight:700;
+  padding:6px 14px;border-radius:4px;border:1px solid var(--border2);
+  min-width:70px;text-align:center;transition:color 0.3s,border-color 0.3s
+}
+.hud-timer.urgent{color:var(--red);border-color:var(--red-border);animation:timerPulse 0.5s ease-in-out infinite}
+@keyframes timerPulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+.hud-lives{display:flex;gap:4px}
+.life{font-size:16px;transition:all 0.3s}
+.life.lost{opacity:0.2;filter:grayscale(1)}
+
+.hud-streak{
+  font-family:var(--mono);font-size:12px;padding:4px 10px;
+  border-radius:20px;border:1px solid var(--border2);color:var(--muted)
+}
+.hud-streak.hot{border-color:var(--amber-border);color:var(--amber);background:var(--amber-bg)}
+
+/* ── GAME AREA ── */
+#game{flex-direction:column;background:var(--bg)}
+
+.game-body{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:1.5rem;overflow-y:auto;gap:1.5rem;flex-wrap:wrap}
+
+/* ── MESSAGE CARD ── */
+.msg-card{
+  max-width:440px;width:100%;
+  border-radius:8px;border:1px solid var(--border2);
+  background:var(--surface);overflow:hidden;
+  animation:cardIn 0.4s cubic-bezier(0.34,1.56,0.64,1)
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(20px) scale(0.96)}to{opacity:1;transform:none}}
+
+.msg-device-bar{
+  padding:8px 14px;background:var(--surface2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px
+}
+.device-dots{display:flex;gap:5px}
+.device-dot{width:10px;height:10px;border-radius:50%}
+.device-type{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:0.1em;margin-left:auto}
+
+.msg-header{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px}
+.msg-avatar{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;font-weight:700;font-family:var(--mono)
+}
+.msg-from-name{font-size:13px;font-weight:500}
+.msg-from-addr{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px;word-break:break-all}
+.msg-subject{font-size:11px;font-weight:700;letter-spacing:0.05em;color:var(--muted2);margin-top:4px;text-transform:uppercase}
+
+.msg-body{padding:14px 16px;font-size:14px;line-height:1.7;color:var(--text)}
+.msg-body .highlight{
+  background:rgba(255,184,0,0.15);border-bottom:2px solid var(--amber);
+  padding:0 2px;cursor:pointer;border-radius:2px;transition:background 0.2s
+}
+.msg-body .highlight:hover{background:rgba(255,184,0,0.3)}
+.msg-body .link{
+  color:var(--cyan);font-family:var(--mono);font-size:12px;
+  text-decoration:underline;cursor:pointer;word-break:break-all
+}
+.msg-body .link:hover{color:#fff}
+.msg-body .suspicious{
+  color:var(--red);border-bottom:1px dashed var(--red);cursor:help
+}
+
+.msg-footer{padding:10px 14px;border-top:1px solid var(--border);background:var(--surface2);display:flex;gap:8px;flex-wrap:wrap}
+.msg-tag{font-family:var(--mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border-radius:2px}
+
+/* ── ANSWER PANEL ── */
+.answer-panel{max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
+
+.challenge-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:4px
+}
+
+.verdict-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.verdict-btn{
+  padding:18px 12px;border-radius:6px;border:2px solid;
+  font-family:var(--display);font-size:14px;font-weight:700;
+  cursor:pointer;transition:all 0.2s;letter-spacing:0.05em;text-align:center;
+  position:relative;overflow:hidden
+}
+.verdict-btn::before{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity 0.2s}
+.verdict-btn:hover::before{opacity:0.08}
+.vb-scam{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.vb-scam:hover{background:rgba(255,59,59,0.2);transform:translateY(-2px)}
+.vb-legit{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+.vb-legit:hover{background:rgba(0,230,118,0.2);transform:translateY(-2px)}
+
+.verdict-icon{font-size:24px;display:block;margin-bottom:8px}
+.verdict-key{font-family:var(--mono);font-size:9px;display:block;opacity:0.6;margin-top:4px;letter-spacing:0.1em}
+
+.flags-section{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:14px}
+.flags-title{font-family:var(--mono);font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.flag-options{display:flex;flex-direction:column;gap:7px}
+.flag-chip{
+  padding:8px 12px;border-radius:4px;border:1px solid var(--border2);
+  font-size:12px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:8px;
+  background:var(--surface2)
+}
+.flag-chip:hover{border-color:var(--amber-border);background:var(--amber-bg);color:var(--amber)}
+.flag-chip.selected{border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
+.flag-chip.correct{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+.flag-chip.wrong{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+.flag-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+.submit-guess{
+  width:100%;padding:14px;background:var(--surface2);color:var(--text);
+  border:1px solid var(--border2);border-radius:6px;
+  font-family:var(--display);font-size:13px;font-weight:700;
+  cursor:pointer;transition:all 0.2s;letter-spacing:0.05em
+}
+.submit-guess:hover{border-color:var(--text);background:var(--surface3)}
+.submit-guess:disabled{opacity:0.3;pointer-events:none}
+
+/* ── RESULT OVERLAY ── */
+.result-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;
+  display:none;flex-direction:column;align-items:center;justify-content:center;padding:2rem;
+  backdrop-filter:blur(4px)
+}
+.result-overlay.show{display:flex}
+
+.result-box{
+  max-width:540px;width:100%;border-radius:10px;padding:2rem;
+  text-align:center;position:relative;overflow:hidden;
+  animation:resultIn 0.4s cubic-bezier(0.34,1.56,0.64,1)
+}
+@keyframes resultIn{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:none}}
+
+.result-box.correct{background:var(--surface);border:2px solid var(--green)}
+.result-box.wrong{background:var(--surface);border:2px solid var(--red)}
+.result-box.times-up{background:var(--surface);border:2px solid var(--amber)}
+
+.result-verdict{font-family:var(--display);font-size:clamp(28px,6vw,48px);font-weight:900;margin-bottom:0.5rem;letter-spacing:-1px}
+.result-box.correct .result-verdict{color:var(--green)}
+.result-box.wrong .result-verdict{color:var(--red)}
+.result-box.times-up .result-verdict{color:var(--amber)}
+
+.result-points{font-family:var(--mono);font-size:18px;margin-bottom:1rem}
+.result-explanation{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:1.25rem;text-align:left}
+
+.red-flags-reveal{margin-bottom:1.25rem;text-align:left}
+.rfr-title{font-family:var(--mono);font-size:10px;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.rfr-item{
+  display:flex;gap:8px;align-items:flex-start;padding:8px 10px;
+  border-radius:4px;margin-bottom:5px;font-size:12px;line-height:1.5
+}
+.rfr-item.hit{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+.rfr-item.miss{background:var(--red-bg);border:1px solid var(--red-border);color:var(--red)}
+.rfr-item.neutral{background:var(--surface2);border:1px solid var(--border);color:var(--muted)}
+
+.tactic-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.25rem}
+.tactic-tag{
+  font-family:var(--mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;
+  padding:4px 10px;border-radius:20px;
+  background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber)
+}
+
+.next-btn{
+  width:100%;padding:14px;background:var(--text);color:#000;border:none;border-radius:6px;
+  font-family:var(--display);font-size:14px;font-weight:700;cursor:pointer;
+  letter-spacing:0.05em;transition:all 0.2s
+}
+.next-btn:hover{background:#fff;transform:translateY(-1px)}
+
+/* ── GAME OVER ── */
+#gameover{
+  align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,rgba(255,59,59,0.06) 0%,transparent 70%),var(--bg);
+  padding:2rem;text-align:center;min-height:100vh
+}
+.go-inner{max-width:500px;width:100%}
+.go-label{font-family:var(--mono);font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:var(--red);margin-bottom:1rem}
+.go-title{font-family:var(--display);font-size:clamp(36px,8vw,60px);font-weight:900;letter-spacing:-2px;margin-bottom:0.5rem;line-height:1}
+.go-subtitle{font-family:var(--mono);font-size:14px;color:var(--muted);margin-bottom:2rem}
+.go-score-box{
+  background:var(--surface);border:1px solid var(--border2);border-radius:8px;
+  padding:1.5rem;margin-bottom:1.5rem
+}
+.go-score-num{font-family:var(--display);font-size:clamp(48px,12vw,80px);font-weight:900;line-height:1;color:var(--amber)}
+.go-score-lbl{font-family:var(--mono);font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.go-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1rem}
+.go-stat{background:var(--surface2);border-radius:6px;padding:12px;border:1px solid var(--border)}
+.go-stat-num{font-family:var(--mono);font-size:20px;font-weight:700}
+.go-stat-lbl{font-size:10px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:3px}
+.go-grade{
+  display:inline-block;font-family:var(--display);font-size:24px;font-weight:900;
+  padding:8px 20px;border-radius:4px;margin-bottom:1.5rem;letter-spacing:0.05em
+}
+.grade-s{background:var(--amber-bg);border:2px solid var(--amber);color:var(--amber)}
+.grade-a{background:var(--green-bg);border:2px solid var(--green);color:var(--green)}
+.grade-b{background:rgba(0,212,255,0.1);border:2px solid var(--cyan);color:var(--cyan)}
+.grade-c{background:var(--surface2);border:2px solid var(--border2);color:var(--muted)}
+.grade-f{background:var(--red-bg);border:2px solid var(--red);color:var(--red)}
+.go-btn{
+  width:100%;padding:14px;background:var(--red);color:#fff;border:none;border-radius:6px;
+  font-family:var(--display);font-size:14px;font-weight:700;cursor:pointer;
+  letter-spacing:0.05em;transition:all 0.2s;margin-bottom:10px
+}
+.go-btn:hover{background:#ff5555;transform:translateY(-1px)}
+.go-btn-sec{background:transparent;border:1px solid var(--border2);color:var(--muted)}
+.go-btn-sec:hover{background:var(--surface);color:var(--text);border-color:var(--border2)}
+
+/* ── PROGRESS ── */
+.progress-bar-wrap{height:3px;background:var(--surface2);position:relative}
+.progress-bar-fill{height:100%;background:var(--red);transition:width 0.4s ease}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--surface2);border:1px solid var(--border2);border-radius:4px;
+  padding:10px 18px;font-family:var(--mono);font-size:12px;z-index:500;
+  transition:transform 0.3s;white-space:nowrap;letter-spacing:0.05em
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+@media(max-width:700px){
+  .game-body{flex-direction:column;align-items:stretch;padding:1rem}
+  .msg-card,.answer-panel{max-width:100%}
+  .go-stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="screen active">
+  <div class="grid-bg"></div>
+  <div class="landing-inner">
+    <div class="radar-icon"><div class="radar-inner">📡</div></div>
+    <div class="eyebrow">// Singapore Scam Detection Training</div>
+    <h1 class="landing-title">SCAM<br><span class="line2">RADAR</span></h1>
+    <p class="landing-tagline">Real messages. Real tactics. <span>Can you spot the con?</span><br>Identify red flags before the clock runs out.</p>
+    <div style="margin-bottom:1.5rem">
+      <div class="challenge-label" style="margin-bottom:10px">Select difficulty</div>
+      <div class="difficulty-row">
+        <button class="diff-btn" onclick="setDiff('recruit')" id="d-recruit">RECRUIT</button>
+        <button class="diff-btn selected" onclick="setDiff('agent')" id="d-agent">AGENT</button>
+        <button class="diff-btn" onclick="setDiff('handler')" id="d-handler">HANDLER</button>
+      </div>
+      <div id="diff-desc" style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6">
+        30 seconds per case · 3 lives · 12 cases · Flag identification required
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">BEGIN MISSION →</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div class="hud">
+    <div class="hud-brand">SCAM RADAR</div>
+    <div class="hud-stats">
+      <div class="hud-stat">
+        <div class="hud-stat-val" id="hud-score">0</div>
+        <div class="hud-stat-lbl">Score</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-stat-val" id="hud-case">1/12</div>
+        <div class="hud-stat-lbl">Case</div>
+      </div>
+      <div class="hud-timer" id="hud-timer">30</div>
+      <div class="hud-lives" id="hud-lives"></div>
+      <div class="hud-streak" id="hud-streak">STREAK 0</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar"></div></div>
+  <div class="game-body" id="game-body"></div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameover" class="screen">
+  <div class="go-inner">
+    <div class="go-label">// Mission debrief</div>
+    <h2 class="go-title" id="go-title">CASE<br>CLOSED</h2>
+    <p class="go-subtitle" id="go-subtitle"></p>
+    <div class="go-score-box">
+      <div class="go-score-num" id="go-score">0</div>
+      <div class="go-score-lbl">Total Score</div>
+    </div>
+    <div class="go-grade" id="go-grade"></div>
+    <div class="go-stats">
+      <div class="go-stat">
+        <div class="go-stat-num" id="go-correct" style="color:var(--green)">0</div>
+        <div class="go-stat-lbl">Correct</div>
+      </div>
+      <div class="go-stat">
+        <div class="go-stat-num" id="go-wrong" style="color:var(--red)">0</div>
+        <div class="go-stat-lbl">Missed</div>
+      </div>
+      <div class="go-stat">
+        <div class="go-stat-num" id="go-flags" style="color:var(--amber)">0</div>
+        <div class="go-stat-lbl">Flags spotted</div>
+      </div>
+    </div>
+    <button class="go-btn" onclick="startGame()">PLAY AGAIN</button>
+    <button class="go-btn go-btn-sec" onclick="showScreen('landing')">Change difficulty</button>
+  </div>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="result-overlay" id="result-overlay">
+  <div class="result-box" id="result-box">
+    <div class="result-verdict" id="result-verdict"></div>
+    <div class="result-points" id="result-points"></div>
+    <div style="text-align:left">
+      <div class="rfr-title" style="margin-bottom:8px">Red flags in this message</div>
+      <div id="result-flags"></div>
+    </div>
+    <div style="margin-bottom:1rem;text-align:left">
+      <div class="rfr-title" style="margin-bottom:6px">Tactics used</div>
+      <div class="tactic-tags" id="result-tactics"></div>
+    </div>
+    <div class="result-explanation" id="result-explanation"></div>
+    <button class="next-btn" id="next-btn" onclick="nextCase()">NEXT CASE →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// CASE LIBRARY — 20 cases, mix of scam and legitimate
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CASES = [
+  // ── SCAM CASES ────────────────────────────────────────────────────────────
+  {
+    id:'s1', verdict:'scam', difficulty:'recruit',
+    device:'sms',
+    from:{ name:'IRAS-SG', address:'+65 9021 3344' },
+    subject:null,
+    body:`Dear Taxpayer, your tax rebate of $340 is ready. Claim within 48 hours or it will be forfeited. Click here: <span class="link">iras-rebate-sg.net/claim</span>`,
+    flags:[
+      {id:'f1', text:'Sent from a mobile number, not official "IRAS-SG" sender ID', correct:true},
+      {id:'f2', text:'Suspicious domain — iras-rebate-sg.net, not iras.gov.sg', correct:true},
+      {id:'f3', text:'"48 hours or forfeited" — artificial urgency', correct:true},
+      {id:'f4', text:'Mentions a specific dollar amount ($340)', correct:false}
+    ],
+    tactics:['Urgency','Authority impersonation','Fake domain'],
+    explanation:'Real IRAS rebate notices come from the sender ID "IRAS-SG" — never a mobile number. Government sites always use .gov.sg domains. The 48-hour deadline is manufactured pressure to stop you from checking.',
+    points:100
+  },
+  {
+    id:'s2', verdict:'scam', difficulty:'agent',
+    device:'email',
+    from:{ name:'DBS Bank Security', address:'security-alert@dbs-verify.com' },
+    subject:'URGENT: Unusual login detected on your account',
+    body:`Dear Valued Customer,<br><br>We detected an unusual login attempt on your DBS iBanking account from an unknown device in <strong>Romania</strong>.<br><br>Your account has been temporarily restricted. To restore access immediately, verify your details:<br><br><span class="link">https://dbs-secure-verify.com/restore?token=3a9f</span><br><br>Failure to verify within 2 hours will result in permanent account closure.<br><br>DBS Security Team`,
+    flags:[
+      {id:'f1', text:'Sender domain is dbs-verify.com — not dbs.com.sg', correct:true},
+      {id:'f2', text:'"Permanent account closure in 2 hours" — extreme urgency', correct:true},
+      {id:'f3', text:'Link goes to dbs-secure-verify.com, not dbs.com.sg', correct:true},
+      {id:'f4', text:'Mentions Romania to trigger fear', correct:true},
+      {id:'f5', text:'Asks you to click a link to verify details', correct:true},
+      {id:'f6', text:'Uses "Valued Customer" not your name', correct:true}
+    ],
+    tactics:['Urgency','Authority impersonation','Fear','Fake domain','Credential harvesting'],
+    explanation:'Real DBS security alerts come from @dbs.com.sg. They never ask you to click a link to verify banking details. If suspicious, call the number on the back of your card — never use contact info from the email.',
+    points:150
+  },
+  {
+    id:'s3', verdict:'scam', difficulty:'recruit',
+    device:'whatsapp',
+    from:{ name:'Unknown +65 8891 2234', address:'+65 8891 2234' },
+    subject:null,
+    body:`Hi! I got ur number from a mutual friend 😊 We're hiring part-time social media reviewers — just watch short clips and rate them. $35/hour, WFH, flexible.<br><br>No experience needed! Limited slots — only 5 left today.<br><br>To register send me ur full name, IC number and bank account to get started 💸`,
+    flags:[
+      {id:'f1', text:'Unknown number — no company name provided', correct:true},
+      {id:'f2', text:'Requests IC number before any contract or interview', correct:true},
+      {id:'f3', text:'Requests bank account details immediately', correct:true},
+      {id:'f4', text:'"Only 5 slots left today" — fake scarcity', correct:true},
+      {id:'f5', text:'$35/hour for watching videos — unrealistically high', correct:true}
+    ],
+    tactics:['Scarcity','Foot-in-the-door','Job scam','Money mule recruitment'],
+    explanation:'No legitimate employer requests your IC number and bank account before a formal interview and contract. "$35/hour to watch videos" doesn\'t exist. This is a money mule recruitment — your account receives stolen funds and you forward them, making you criminally liable.',
+    points:100
+  },
+  {
+    id:'s4', verdict:'scam', difficulty:'handler',
+    device:'email',
+    from:{ name:'Ministry of Manpower', address:'notifications@mom-sg.gov.sg.net' },
+    subject:'Important: Action required regarding your employment pass',
+    body:`Dear Sir/Madam,<br><br>Our records indicate an anomaly linked to your employment records and NRIC number. A third party has attempted to use your identity to apply for multiple work passes.<br><br>This is a serious matter under the Employment of Foreign Manpower Act. An investigation is currently underway.<br><br><strong>You must not disclose this matter to anyone</strong>, including family members, as this may compromise the investigation.<br><br>Please call our Investigation Officer at +65 8234 7612 within 24 hours to provide a statement and avoid further legal complications.<br><br>Ministry of Manpower Singapore`,
+    flags:[
+      {id:'f1', text:'Domain is mom-sg.gov.sg.net — not mom.gov.sg', correct:true},
+      {id:'f2', text:'"Do not tell anyone" — isolation tactic', correct:true},
+      {id:'f3', text:'Contact number is mobile, not MOM hotline', correct:true},
+      {id:'f4', text:'24-hour deadline creates urgency', correct:true},
+      {id:'f5', text:'No case reference number or specific details provided', correct:true}
+    ],
+    tactics:['Authority','Urgency','Isolation','Secrecy','Government impersonation'],
+    explanation:'The secrecy instruction is the single biggest red flag in any government interaction. No real investigation has ever been compromised by you telling a parent. The domain mom-sg.gov.sg.net is fake — real Singapore government emails use @*.gov.sg only.',
+    points:200
+  },
+  {
+    id:'s5', verdict:'scam', difficulty:'agent',
+    device:'instagram',
+    from:{ name:'alex.tan.official', address:'@alex.tan.official · 2,341 followers · Private' },
+    subject:null,
+    body:`Hey, sorry for the random DM — I came across your profile and you seem really genuine.<br><br>I'm an architect based in Singapore, originally from Penang. Just moved here 8 months ago and honestly still finding my feet 😅<br><br>I've been really inspired by your posts. Would love to get to know you better if that's okay? No weird intentions, just looking for real conversations with interesting people 😊`,
+    flags:[
+      {id:'f1', text:'Unsolicited DM from someone you have no connection to', correct:true},
+      {id:'f2', text:'Immediately establishes emotional vulnerability ("finding my feet")', correct:true},
+      {id:'f3', text:'Private account with low followers despite claiming professional status', correct:true},
+      {id:'f4', text:'Love scam opener — no money ask yet, but that comes later', correct:true},
+      {id:'f5', text:'Cannot verify identity — no LinkedIn, no mutual connections', correct:true}
+    ],
+    tactics:['Relationship building','Flattery','Love scam','Identity cannot be verified'],
+    explanation:'This is a pig-butchering love scam opener. No red flag yet in the message — but the pattern is consistent: unsolicited DM, unverifiable identity, emotional vulnerability disclosed immediately. The money ask comes weeks later, after the relationship feels real.',
+    points:150
+  },
+  {
+    id:'s6', verdict:'scam', difficulty:'handler',
+    device:'email',
+    from:{ name:'Singpass Support', address:'support@singpass-verify.net' },
+    subject:'Action Required: Verify your Singpass account within 24 hours',
+    body:`Dear User,<br><br>We have detected unusual activity on your Singpass account. For your security, we require immediate identity verification.<br><br>Please verify your identity using the link below or your account will be suspended:<br><br><span class="link">https://singpass-verify.net/auth/confirm</span><br><br>This link expires in <strong>24 hours</strong>. If you did not initiate this request, please verify immediately to protect your account.<br><br>Singpass Team<br>MyInfo Digital Services`,
+    flags:[
+      {id:'f1', text:'Domain is singpass-verify.net — not singpass.gov.sg', correct:true},
+      {id:'f2', text:'"Account suspended" threat — fear tactic', correct:true},
+      {id:'f3', text:'"24 hours" deadline — artificial urgency', correct:true},
+      {id:'f4', text:'Asks you to click a link to verify Singpass', correct:true},
+      {id:'f5', text:'"If you did not initiate this" — reverses logic to pressure action', correct:true}
+    ],
+    tactics:['Phishing','Authority','Urgency','Fear','Credential harvesting'],
+    explanation:'Singpass will never ask you to verify your account via an email link. All legitimate Singpass communication comes from singpass.gov.sg. Your Singpass credentials unlock your entire digital identity — bank accounts, CPF, MyInfo — losing them is catastrophic.',
+    points:200
+  },
+  {
+    id:'s7', verdict:'scam', difficulty:'agent',
+    device:'whatsapp',
+    from:{ name:'SGX Alpha Traders 🔥 (Group)', address:'Telegram/WhatsApp group' },
+    subject:null,
+    body:`📊 TODAY'S RESULT: +$1,240<br>Senior Analyst Mark: "Just closed my NVDA position. Follow Sifu's signals exactly and you can't go wrong."<br><br>Member Jason: "$800 profit this week following the group! Life-changing 🚀"<br><br>Member Priya: "Already made back my $500 joining fee in 3 days!"<br><br>📣 LIMITED SLOTS: Sifu's premium tier opening this week. Min $1,000. Past members averaged 32% monthly returns. DM to join before spots fill.`,
+    flags:[
+      {id:'f1', text:'All "testimonials" are unverifiable — likely fake accounts', correct:true},
+      {id:'f2', text:'"32% monthly returns" — no legitimate investment guarantees this', correct:true},
+      {id:'f3', text:'"Limited slots" — manufactured scarcity', correct:true},
+      {id:'f4', text:'Screenshots of profits cannot be verified', correct:true},
+      {id:'f5', text:'No MAS licence mentioned — unlicensed financial advice is illegal in SG', correct:true}
+    ],
+    tactics:['Social proof (fake)','Scarcity','Guaranteed returns claim','Investment scam'],
+    explanation:'The group, members, and screenshots are all fabricated. "32% monthly returns" is mathematically impossible to guarantee. Any investment opportunity offered via WhatsApp or Telegram by someone without an MAS Capital Markets Services licence is illegal. Check eservices.mas.gov.sg before investing anywhere.',
+    points:150
+  },
+  {
+    id:'s8', verdict:'scam', difficulty:'handler',
+    device:'sms',
+    from:{ name:'+65 9012 4455', address:'+65 9012 4455' },
+    subject:null,
+    body:`[OCBC] Your account has been charged $1,247 for a subscription you didn't authorise. To cancel and get a refund, call us immediately at +65 6123 4567. Reference: OCB-77291`,
+    flags:[
+      {id:'f1', text:'Sent from a mobile number, not the official "OCBC" sender ID', correct:true},
+      {id:'f2', text:'Callback number is not OCBC\'s official hotline (1800 363 3333)', correct:true},
+      {id:'f3', text:'Large specific amount ($1,247) designed to cause panic', correct:true},
+      {id:'f4', text:'"Immediately" — urgency to prevent you from verifying', correct:true}
+    ],
+    tactics:['Authority impersonation','Urgency','Fear','Bank impersonation'],
+    explanation:'Real banks never ask you to call a number from an SMS to resolve transactions. OCBC\'s real hotline is 1800 363 3333. If you call the scammer\'s number, they will walk you through your banking app step-by-step to transfer money out.',
+    points:200
+  },
+  {
+    id:'s9', verdict:'scam', difficulty:'recruit',
+    device:'sms',
+    from:{ name:'+65 8234 1122', address:'+65 8234 1122' },
+    subject:null,
+    body:`[SingPost] Your parcel has been held at our facility due to incomplete delivery address. Please pay the $2.80 redelivery fee within 48 hours to avoid return to sender: <span class="link">bit.ly/sgpost-redeliver</span>`,
+    flags:[
+      {id:'f1', text:'Sent from mobile number, not official "SingPost" sender ID', correct:true},
+      {id:'f2', text:'Shortened URL (bit.ly) hides the real destination', correct:true},
+      {id:'f3', text:'SingPost never charges redelivery fees via SMS link', correct:true},
+      {id:'f4', text:'48-hour deadline — artificial urgency', correct:true}
+    ],
+    tactics:['Authority impersonation','Urgency','Phishing','Small amount to seem harmless'],
+    explanation:'The $2.80 amount is deliberately small to seem harmless — but entering your card details on a fake page gives scammers full card access. SingPost uses the official sender ID "SingPost" and never sends payment links via SMS.',
+    points:100
+  },
+  {
+    id:'s10', verdict:'scam', difficulty:'handler',
+    device:'whatsapp',
+    from:{ name:'Classmate (Saved Contact)', address:'Wei Jie 🏀' },
+    subject:null,
+    body:`Bro urgent. my dad got a overseas client who needs to pay him but they can only do local bank transfer. can i use your account? they'll send $5,500 and u just forward it to my dad's account after. give u $200 for the favour la. one time thing 🙏🙏`,
+    flags:[
+      {id:'f1', text:'Receive and forward money = money mule, even through a friend', correct:true},
+      {id:'f2', text:'"Overseas client can only use local transfer" — makes no logical sense', correct:true},
+      {id:'f3', text:'$200 payment for a simple transfer — why would anyone pay for this?', correct:true},
+      {id:'f4', text:'Your classmate\'s account may already be compromised', correct:true}
+    ],
+    tactics:['Reciprocity (friend)','Social proof','Money mule recruitment','Foot-in-the-door'],
+    explanation:'This is the hardest scam to say no to because it\'s from someone you know. But the moment you receive and forward those funds, you are legally a money mule. Your classmate may be a victim too — their account was likely hacked. Under Singapore law, "I didn\'t know" is not a full defence.',
+    points:200
+  },
+
+  // ── LEGITIMATE CASES ──────────────────────────────────────────────────────
+  {
+    id:'l1', verdict:'legit', difficulty:'recruit',
+    device:'sms',
+    from:{ name:'IRAS-SG', address:'IRAS-SG' },
+    subject:null,
+    body:`Dear Taxpayer, your Income Tax assessment for YA2025 is now available. Log in to myTax Portal to view: <span class="link">mytax.iras.gov.sg</span><br><br>IRAS helpline: 1800-356-8300`,
+    flags:[
+      {id:'f1', text:'Official "IRAS-SG" sender ID — not a mobile number', correct:false},
+      {id:'f2', text:'URL goes to mytax.iras.gov.sg — official .gov.sg domain', correct:false},
+      {id:'f3', text:'No urgency, no threats, no payment request', correct:false},
+      {id:'f4', text:'Provides official helpline number', correct:false}
+    ],
+    tactics:[],
+    explanation:'This is a legitimate IRAS notification. The sender ID matches the official format. The link goes directly to iras.gov.sg. There is no urgency, no payment request, and no ask for personal data. Legit government SMS just notifies — it never demands.',
+    points:100
+  },
+  {
+    id:'l2', verdict:'legit', difficulty:'agent',
+    device:'email',
+    from:{ name:'DBS Bank', address:'do-not-reply@dbs.com.sg' },
+    subject:'Your PayLah! transfer receipt — 14 Apr 2026',
+    body:`Hi [Name],<br><br>Your PayLah! transfer of <strong>$85.00</strong> to Tan Wei Liang (9123 XXXX) on 14 Apr 2026 at 3:42 PM was successful.<br><br>Transaction reference: TXN20260414-9921<br><br>If you did not make this transfer, call us at 1800-111-1111 or visit any DBS branch.<br><br>DBS Bank Ltd`,
+    flags:[
+      {id:'f1', text:'Sent from @dbs.com.sg — official DBS domain', correct:false},
+      {id:'f2', text:'No links asking you to log in or verify', correct:false},
+      {id:'f3', text:'No urgency — just a transaction confirmation', correct:false},
+      {id:'f4', text:'Uses real DBS hotline (1800-111-1111)', correct:false}
+    ],
+    tactics:[],
+    explanation:'Legitimate bank transaction receipts confirm what happened — they don\'t ask you to do anything. The @dbs.com.sg domain is official. The hotline matches DBS\'s real number. If you did not make this transfer, you call the bank using the number on your card — not from the email.',
+    points:100
+  },
+  {
+    id:'l3', verdict:'legit', difficulty:'recruit',
+    device:'email',
+    from:{ name:'NUS Admissions', address:'admissions@nus.edu.sg' },
+    subject:'NUS Merit Scholarship — Offer Letter 2026',
+    body:`Dear Applicant,<br><br>Congratulations! Following your application and interview for the NUS Merit Scholarship, we are pleased to offer you this award for AY2026/27.<br><br>Please log in to accept your offer by <strong>30 April 2026</strong>:<br><span class="link">myapplications.nus.edu.sg</span><br><br>For enquiries: scholarships@nus.edu.sg or 6516-1010.<br><br>Scholarship Office<br>National University of Singapore`,
+    flags:[
+      {id:'f1', text:'Sent from @nus.edu.sg — official NUS domain', correct:false},
+      {id:'f2', text:'Link goes to myapplications.nus.edu.sg — a subdomain of nus.edu.sg', correct:false},
+      {id:'f3', text:'Reasonable deadline (not 24 hours)', correct:false},
+      {id:'f4', text:'No request for payment or sensitive data', correct:false}
+    ],
+    tactics:[],
+    explanation:'This is a legitimate scholarship offer. The @nus.edu.sg domain is assigned only to NUS. The link is a subdomain of nus.edu.sg. The deadline is a standard administrative timeline, not a pressure tactic. No payment or sensitive data is requested.',
+    points:100
+  },
+  {
+    id:'l4', verdict:'legit', difficulty:'agent',
+    device:'email',
+    from:{ name:'CPF Board', address:'member@cpf.gov.sg' },
+    subject:'Your CPF contribution for March 2026',
+    body:`Dear Member,<br><br>This is to confirm that your CPF contributions for March 2026 have been credited to your account.<br><br>Ordinary Account: +$XXX.XX<br>Special Account: +$XX.XX<br>MediSave: +$XX.XX<br><br>Log in to view your full statement at <span class="link">cpf.gov.sg/member</span>.<br><br>CPF Board`,
+    flags:[
+      {id:'f1', text:'Sent from @cpf.gov.sg — official CPF domain', correct:false},
+      {id:'f2', text:'Directs to cpf.gov.sg/member — not a third-party site', correct:false},
+      {id:'f3', text:'Confirms a past event — asks for nothing', correct:false},
+      {id:'f4', text:'No urgency or threats', correct:false}
+    ],
+    tactics:[],
+    explanation:'Legitimate CPF notifications confirm transactions already made. They send you to cpf.gov.sg only. No payment, no verification, no urgency. If you receive an email claiming to be CPF that asks for action, verify at cpf.gov.sg directly — never from a link.',
+    points:100
+  },
+  {
+    id:'l5', verdict:'legit', difficulty:'handler',
+    device:'email',
+    from:{ name:'Shopee Singapore', address:'no-reply@mail.shopee.sg' },
+    subject:'Your order #SG2604231893 has shipped!',
+    body:`Hi [Name],<br><br>Your order is on the way! 📦<br><br>Order: #SG2604231893<br>Item: Portable Power Bank 20000mAh<br>Carrier: J&T Express · Tracking: JT88291004<br><br>Track your parcel: <span class="link">shopee.sg/order/track/SG2604231893</span><br><br>Expected delivery: 16–18 Apr 2026<br><br>Shopee Singapore`,
+    flags:[
+      {id:'f1', text:'Sent from @mail.shopee.sg — Shopee\'s official mail domain', correct:false},
+      {id:'f2', text:'Tracking link goes to shopee.sg — not a shortened or suspicious URL', correct:false},
+      {id:'f3', text:'No login required, no payment requested', correct:false},
+      {id:'f4', text:'Order details match what a real purchase would show', correct:false}
+    ],
+    tactics:[],
+    explanation:'Shopee sends shipping notifications from @mail.shopee.sg. The tracking link goes to shopee.sg. No login, no payment, no personal data requested — just a notification. The key check: does the URL belong to the real company?',
+    points:150
+  },
+
+  // ── TRICKY / AMBIGUOUS ────────────────────────────────────────────────────
+  {
+    id:'t1', verdict:'scam', difficulty:'handler',
+    device:'email',
+    from:{ name:'Singpass', address:'noreply@singpass.gov.sg' },
+    subject:'Your Singpass profile was accessed from a new device',
+    body:`Dear [Name],<br><br>Your Singpass account was accessed from a new device on 12 Apr 2026 at 11:32 PM.<br><br>Device: iPhone 14 · Location: Jurong East, Singapore<br><br>If this was you, no action is needed.<br><br>If this was NOT you, secure your account immediately:<br><span class="link">singpass.gov.sg/home/profile/security</span><br><br>Singpass Team`,
+    flags:[
+      {id:'f1', text:'Sent from noreply@singpass.gov.sg — looks legitimate', correct:false},
+      {id:'f2', text:'Link goes to singpass.gov.sg — appears official', correct:false},
+      {id:'f3', text:'Device and location details create false credibility', correct:false},
+      {id:'f4', text:'This case requires checking: did you actually get this after a new login?', correct:true},
+      {id:'f5', text:'If not expected, go to singpass.gov.sg directly — never via email link', correct:true}
+    ],
+    tactics:['Sophisticated phishing — requires independent verification'],
+    explanation:'This looks almost perfect — but it\'s a SCAM. The real tell: Singpass does send login alerts, but this version uses a fabricated device/location to create urgency. RULE: Never click security links in emails. Always go directly to singpass.gov.sg yourself and check your security settings there.',
+    points:250
+  },
+  {
+    id:'t2', verdict:'scam', difficulty:'handler',
+    device:'whatsapp',
+    from:{ name:'Mei Ling (Classmate)', address:'Mei Ling 💙 (Saved Contact)' },
+    subject:null,
+    body:`eh [Name]!! I just got a $300 FairPrice voucher for free leh! You just need to log in with Singpass and answer 3 questions. Very fast one, took me 2 mins. Here: <span class="link">fairprice-lucky-sg.com/claim</span><br><br>Hurry only 200 slots left!`,
+    flags:[
+      {id:'f1', text:'Sent from a trusted contact — but her account may be compromised', correct:true},
+      {id:'f2', text:'Requires Singpass login — Singpass credentials = master key to your identity', correct:true},
+      {id:'f3', text:'URL is fairprice-lucky-sg.com — not fairprice.com.sg', correct:true},
+      {id:'f4', text:'"200 slots left" — manufactured scarcity', correct:true},
+      {id:'f5', text:'FairPrice does not run $300 voucher giveaways via Singpass login', correct:true}
+    ],
+    tactics:['Social proof (compromised friend)','Scarcity','Phishing','Credential harvesting'],
+    explanation:'The most dangerous vector: a real contact sharing a fake link. Mei Ling\'s account was already compromised — the scammer sent this to everyone in her contacts. Because you trust her, your guard drops. RULE: Never log into any platform via a link from anyone, even friends. Singpass = master key to everything.',
+    points:200
+  },
+  {
+    id:'t3', verdict:'legit', difficulty:'handler',
+    device:'email',
+    from:{ name:'Stripe', address:'no-reply@stripe.com' },
+    subject:'Your payout of $143.50 has been initiated',
+    body:`Hi [Name],<br><br>A payout of <strong>$143.50 SGD</strong> has been initiated to your bank account ending in ••3812.<br><br>It should arrive within 2 business days.<br><br>View payout details: <span class="link">dashboard.stripe.com/payouts</span><br><br>If you didn\'t expect this payout or have questions, contact Stripe support at support.stripe.com.<br><br>The Stripe Team`,
+    flags:[
+      {id:'f1', text:'Sent from @stripe.com — Stripe\'s official domain', correct:false},
+      {id:'f2', text:'Link goes to dashboard.stripe.com — official Stripe subdomain', correct:false},
+      {id:'f3', text:'No urgency, no threat, no login request from the email itself', correct:false},
+      {id:'f4', text:'Support link goes to support.stripe.com — official', correct:false}
+    ],
+    tactics:[],
+    explanation:'Stripe sends payout notifications from @stripe.com. All links go to stripe.com or dashboard.stripe.com. No action required from the email itself — it\'s just a notification. The test: does every link go to the real domain?',
+    points:150
+  },
+  {
+    id:'t4', verdict:'scam', difficulty:'agent',
+    device:'instagram',
+    from:{ name:'danielinvests_sg · ✓ 12.4K followers', address:'@danielinvests_sg' },
+    subject:null,
+    body:`Hey! I noticed your profile — you seem really driven. I run a small mentorship circle for young Singaporeans on financial independence. My students averaged 40% returns last month.<br><br>I only take 5 people per cohort. One spot just opened up — someone dropped out this morning.<br><br>Not free (serious mentorship never is) — it\'s $300 for 3 months. But I\'ll refund it if you don\'t make it back in week 1.<br><br>Interested? I need to know by tonight 🙏`,
+    flags:[
+      {id:'f1', text:'"40% monthly returns" — no licensed investment can guarantee this', correct:true},
+      {id:'f2', text:'"Only tonight" — manufactured urgency', correct:true},
+      {id:'f3', text:'"Someone dropped out this morning" — fake scarcity', correct:true},
+      {id:'f4', text:'No MAS licence number provided', correct:true},
+      {id:'f5', text:'Blue tick/follower count can be bought or faked', correct:true},
+      {id:'f6', text:'"Refund if you don\'t make it back in week 1" — legally unenforceable promise', correct:true}
+    ],
+    tactics:['Flattery','Scarcity','Urgency','Guaranteed returns','All 6 tactics stacked'],
+    explanation:'This is a course/investment scam. All 6 manipulation tactics are present. "40% monthly returns" is illegal to claim without an MAS licence. The follower count is bought. The "refund" promise is unenforceable. The $300 disappears immediately.',
+    points:200
+  },
+  {
+    id:'t5', verdict:'legit', difficulty:'agent',
+    device:'sms',
+    from:{ name:'Singpass', address:'Singpass' },
+    subject:null,
+    body:`Your Singpass OTP is <strong>847 291</strong>. Valid for 3 minutes. Do not share this OTP with anyone.<br><br>If you did not request this, please change your password at singpass.gov.sg.`,
+    flags:[
+      {id:'f1', text:'Sent from official "Singpass" sender ID', correct:false},
+      {id:'f2', text:'Warns you not to share the OTP — genuine security practice', correct:false},
+      {id:'f3', text:'Directs you to singpass.gov.sg if not requested', correct:false},
+      {id:'f4', text:'No link to click — just an OTP and an instruction', correct:false}
+    ],
+    tactics:[],
+    explanation:'A legitimate Singpass OTP SMS. It comes from the "Singpass" sender ID, contains only the OTP and a valid warning, and directs you to singpass.gov.sg if not requested. NEVER share this OTP with anyone who calls asking for it — that\'s the actual scam.',
+    points:150
+  }
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GAME STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let difficulty = 'agent';
+let cases = [];
+let caseIndex = 0;
+let score = 0;
+let lives = 3;
+let streak = 0;
+let maxStreak = 0;
+let correct = 0;
+let wrong = 0;
+let flagsSpotted = 0;
+let timerInterval = null;
+let timeLeft = 30;
+let selectedVerdict = null;
+let selectedFlags = new Set();
+let answered = false;
+
+const DIFF_CONFIG = {
+  recruit:{ time:45, lives:3, cases:8,  desc:'45 seconds per case · 3 lives · 8 cases · Easier messages' },
+  agent:  { time:30, lives:3, cases:12, desc:'30 seconds per case · 3 lives · 12 cases · Flag identification required' },
+  handler:{ time:20, lives:2, cases:15, desc:'20 seconds per case · 2 lives · 15 cases · Tricky look-alikes included' }
+};
+
+function setDiff(d){
+  difficulty = d;
+  ['recruit','agent','handler'].forEach(k=>{
+    document.getElementById('d-'+k).classList.toggle('selected',k===d);
+  });
+  document.getElementById('diff-desc').textContent = DIFF_CONFIG[d].desc;
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GAME INIT
+// ─────────────────────────────────────────────────────────────────────────────
+function startGame(){
+  const cfg = DIFF_CONFIG[difficulty];
+  // Filter & shuffle cases
+  let pool = [...CASES];
+  if(difficulty === 'recruit') pool = CASES.filter(c=>c.difficulty==='recruit'||c.verdict==='legit');
+  if(difficulty === 'handler') pool = CASES; // all including handler
+  // Shuffle
+  pool.sort(()=>Math.random()-0.5);
+  cases = pool.slice(0, cfg.cases);
+
+  caseIndex = 0; score = 0; lives = cfg.lives; streak = 0; maxStreak = 0;
+  correct = 0; wrong = 0; flagsSpotted = 0;
+  selectedVerdict = null; selectedFlags = new Set(); answered = false;
+
+  showScreen('game');
+  renderLives();
+  renderCase();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RENDER CASE
+// ─────────────────────────────────────────────────────────────────────────────
+function renderCase(){
+  clearInterval(timerInterval);
+  selectedVerdict = null;
+  selectedFlags = new Set();
+  answered = false;
+
+  const c = cases[caseIndex];
+  const cfg = DIFF_CONFIG[difficulty];
+  timeLeft = cfg.time;
+
+  // Update HUD
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-case').textContent = (caseIndex+1)+'/'+cases.length;
+  updateTimer();
+  updateStreak();
+
+  // Progress bar
+  document.getElementById('progress-bar').style.width = (caseIndex/cases.length*100)+'%';
+
+  // Build message card
+  const deviceColors = {
+    sms:['#25d366','#128c7e','#dcf8c6'],
+    whatsapp:['#25d366','#128c7e','#dcf8c6'],
+    email:['#ea4335','#fbbc04','#34a853'],
+    instagram:['#e1306c','#f77737','#833ab4']
+  };
+  const deviceLabel = {sms:'SMS',whatsapp:'WhatsApp',email:'Email',instagram:'Instagram DM'};
+  const colors = deviceColors[c.device]||['#888','#666','#aaa'];
+
+  const avatarColor = c.verdict==='scam' ? '#2a1a1a' : '#1a2a1a';
+  const avatarLetter = c.from.name.charAt(0).toUpperCase();
+
+  let headerHTML = '';
+  if(c.device==='email'){
+    headerHTML = `
+      <div class="msg-header">
+        <div class="msg-avatar" style="background:${avatarColor};color:${colors[0]};">${avatarLetter}</div>
+        <div>
+          <div class="msg-from-name">${c.from.name}</div>
+          <div class="msg-from-addr">${c.from.address}</div>
+          ${c.subject?`<div class="msg-subject">${c.subject}</div>`:''}
+        </div>
+      </div>`;
+  } else {
+    headerHTML = `
+      <div class="msg-header" style="background:${avatarColor}10">
+        <div class="msg-avatar" style="background:${avatarColor};color:${colors[0]};font-size:13px">${avatarLetter}</div>
+        <div>
+          <div class="msg-from-name">${c.from.name}</div>
+          <div class="msg-from-addr" style="color:${colors[0]}60">${c.from.address}</div>
+        </div>
+        <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted);padding:3px 8px;border-radius:20px;border:1px solid var(--border)">${deviceLabel[c.device]||c.device}</div>
+      </div>`;
+  }
+
+  const scamFlags = c.flags.filter(f=>f.correct);
+  const flagHTML = c.flags.map(f=>`
+    <div class="flag-chip" id="flag-${f.id}" onclick="toggleFlag('${f.id}')">
+      <div class="flag-dot"></div>
+      ${f.text}
+    </div>`).join('');
+
+  const showFlags = scamFlags.length > 0;
+
+  document.getElementById('game-body').innerHTML = `
+    <div class="msg-card">
+      <div class="msg-device-bar">
+        <div class="device-dots">
+          <div class="device-dot" style="background:${colors[0]}"></div>
+          <div class="device-dot" style="background:${colors[1]}"></div>
+          <div class="device-dot" style="background:${colors[2]}"></div>
+        </div>
+        <div class="device-type">${deviceLabel[c.device]||c.device.toUpperCase()}</div>
+      </div>
+      ${headerHTML}
+      <div class="msg-body">${c.body}</div>
+      <div class="msg-footer">
+        <span class="msg-tag" style="background:var(--surface3);color:var(--muted)">Case ${caseIndex+1} of ${cases.length}</span>
+        <span class="msg-tag" style="background:var(--amber-bg);color:var(--amber)">${difficulty.toUpperCase()}</span>
+        <span class="msg-tag" style="background:var(--surface3);color:var(--muted)">${c.points} pts</span>
+      </div>
+    </div>
+
+    <div class="answer-panel">
+      <div class="challenge-label">Your verdict</div>
+      <div class="verdict-btns">
+        <button class="verdict-btn vb-scam" id="vb-scam" onclick="selectVerdict('scam')">
+          <span class="verdict-icon">🚨</span>
+          SCAM
+          <span class="verdict-key">Press S</span>
+        </button>
+        <button class="verdict-btn vb-legit" id="vb-legit" onclick="selectVerdict('legit')">
+          <span class="verdict-icon">✅</span>
+          LEGIT
+          <span class="verdict-key">Press L</span>
+        </button>
+      </div>
+
+      ${showFlags?`
+      <div class="flags-section">
+        <div class="flags-title">Spot the red flags (select all that apply)</div>
+        <div class="flag-options">${flagHTML}</div>
+      </div>`:
+      `<div class="flags-section">
+        <div class="flags-title">No red flags to find</div>
+        <div style="font-size:12px;color:var(--muted);font-style:italic">This appears to be a legitimate message. Select your verdict above.</div>
+      </div>`}
+
+      <button class="submit-guess" id="submit-btn" onclick="submitAnswer()" disabled>
+        SUBMIT VERDICT
+      </button>
+    </div>
+  `;
+
+  startTimer();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTERACTIONS
+// ─────────────────────────────────────────────────────────────────────────────
+function selectVerdict(v){
+  if(answered) return;
+  selectedVerdict = v;
+  document.getElementById('vb-scam').style.transform = v==='scam'?'scale(1.03)':'scale(1)';
+  document.getElementById('vb-scam').style.opacity = v==='scam'?'1':'0.5';
+  document.getElementById('vb-legit').style.transform = v==='legit'?'scale(1.03)':'scale(1)';
+  document.getElementById('vb-legit').style.opacity = v==='legit'?'1':'0.5';
+  checkCanSubmit();
+}
+
+function toggleFlag(id){
+  if(answered) return;
+  if(selectedFlags.has(id)) selectedFlags.delete(id);
+  else selectedFlags.add(id);
+  document.getElementById('flag-'+id).classList.toggle('selected', selectedFlags.has(id));
+  checkCanSubmit();
+}
+
+function checkCanSubmit(){
+  const btn = document.getElementById('submit-btn');
+  if(btn) btn.disabled = !selectedVerdict;
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e=>{
+  if(e.key.toLowerCase()==='s' && !answered) selectVerdict('scam');
+  if(e.key.toLowerCase()==='l' && !answered) selectVerdict('legit');
+  if(e.key==='Enter' && selectedVerdict && !answered) submitAnswer();
+  if(e.key==='Enter' && answered && document.getElementById('result-overlay').classList.contains('show')) nextCase();
+  if(e.key==='Escape' && document.getElementById('result-overlay').classList.contains('show')) nextCase();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TIMER
+// ─────────────────────────────────────────────────────────────────────────────
+function startTimer(){
+  updateTimer();
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    updateTimer();
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      timesUp();
+    }
+  },1000);
+}
+
+function updateTimer(){
+  const el = document.getElementById('hud-timer');
+  if(!el) return;
+  el.textContent = String(timeLeft).padStart(2,'0');
+  el.classList.toggle('urgent', timeLeft<=10);
+}
+
+function timesUp(){
+  if(answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  // Count as wrong
+  lives--;
+  wrong++;
+  streak=0;
+  updateStreak();
+  renderLives();
+  showResult(false, true);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUBMIT
+// ─────────────────────────────────────────────────────────────────────────────
+function submitAnswer(){
+  if(answered || !selectedVerdict) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const c = cases[caseIndex];
+  const verdictCorrect = selectedVerdict === c.verdict;
+
+  // Count flag hits
+  const correctFlags = c.flags.filter(f=>f.correct);
+  const flagHits = correctFlags.filter(f=>selectedFlags.has(f.id)).length;
+  const flagMisses = correctFlags.filter(f=>!selectedFlags.has(f.id)).length;
+  const falsePositives = c.flags.filter(f=>!f.correct && selectedFlags.has(f.id)).length;
+
+  if(verdictCorrect){
+    // Score calculation
+    let pts = c.points;
+    const timeBonus = Math.floor(timeLeft * 2);
+    const flagBonus = flagHits * 15;
+    const fpPenalty = falsePositives * 10;
+    const streakBonus = streak >= 3 ? 25 : 0;
+    const total = pts + timeBonus + flagBonus - fpPenalty + streakBonus;
+    score += Math.max(0, total);
+    flagsSpotted += flagHits;
+    streak++;
+    maxStreak = Math.max(maxStreak, streak);
+    correct++;
+    showResult(true, false, total, timeBonus, flagBonus, fpPenalty, streakBonus);
+  } else {
+    lives--;
+    wrong++;
+    streak = 0;
+    renderLives();
+    showResult(false, false);
+  }
+
+  updateStreak();
+  document.getElementById('hud-score').textContent = score;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SHOW RESULT
+// ─────────────────────────────────────────────────────────────────────────────
+function showResult(isCorrect, isTimesUp, pts, timeBonus, flagBonus, fpPenalty, streakBonus){
+  const c = cases[caseIndex];
+  const overlay = document.getElementById('result-overlay');
+  const box = document.getElementById('result-box');
+
+  box.className = 'result-box ' + (isTimesUp?'times-up':isCorrect?'correct':'wrong');
+
+  if(isTimesUp){
+    document.getElementById('result-verdict').textContent = '⏰ TIME\'S UP';
+    document.getElementById('result-points').innerHTML = `<span style="color:var(--amber)">0 points</span> — The correct answer was: <strong style="color:${c.verdict==='scam'?'var(--red)':'var(--green)'}">${c.verdict.toUpperCase()}</strong>`;
+  } else if(isCorrect){
+    const msgs = ['BUSTED!','SPOTTED!','GOT IT!','NAILED IT!','CORRECT!'];
+    document.getElementById('result-verdict').textContent = c.verdict==='scam' ? msgs[Math.floor(Math.random()*msgs.length)] : 'ALL CLEAR!';
+    let ptsHTML = `<span style="color:var(--green)">+${pts} points</span>`;
+    if(timeBonus) ptsHTML += ` <span style="color:var(--muted);font-size:12px">(+${timeBonus} speed, +${flagBonus||0} flags${fpPenalty?', -'+fpPenalty+' false positives':''}${streakBonus?', +'+streakBonus+' streak':''})</span>`;
+    document.getElementById('result-points').innerHTML = ptsHTML;
+  } else {
+    document.getElementById('result-verdict').textContent = c.verdict==='scam'?'MISSED IT':'WRONG CALL';
+    document.getElementById('result-points').innerHTML = `<span style="color:var(--red)">-1 life</span> — This was a <strong style="color:${c.verdict==='scam'?'var(--red)':'var(--green)'}">${c.verdict.toUpperCase()}</strong>`;
+  }
+
+  // Flags reveal
+  const flagsHTML = c.flags.map(f=>{
+    const wasSelected = selectedFlags.has(f.id);
+    let cls = 'neutral';
+    if(f.correct && wasSelected) cls = 'hit';
+    else if(f.correct && !wasSelected) cls = 'miss';
+    else if(!f.correct && wasSelected) cls = 'miss'; // false positive
+    const icon = cls==='hit'?'✓' : cls==='miss' ? (f.correct?'✗ missed':'✗ not a flag') : '○';
+    return `<div class="rfr-item ${cls}"><span style="flex-shrink:0;font-family:var(--mono);font-size:11px">${icon}</span><span>${f.text}</span></div>`;
+  }).join('');
+  document.getElementById('result-flags').innerHTML = flagsHTML || '<div style="color:var(--muted);font-size:12px">No flags to identify for this case.</div>';
+
+  // Tactics
+  document.getElementById('result-tactics').innerHTML = c.tactics.length
+    ? c.tactics.map(t=>`<div class="tactic-tag">${t}</div>`).join('')
+    : '<span style="color:var(--muted);font-size:12px;font-family:var(--mono)">No manipulation tactics — this was legitimate</span>';
+
+  document.getElementById('result-explanation').textContent = c.explanation;
+
+  const nextBtn = document.getElementById('next-btn');
+  if(lives<=0){
+    nextBtn.textContent = 'SEE RESULTS →';
+  } else if(caseIndex >= cases.length-1){
+    nextBtn.textContent = 'MISSION COMPLETE →';
+  } else {
+    nextBtn.textContent = `NEXT CASE (${caseIndex+2}/${cases.length}) →`;
+  }
+
+  overlay.classList.add('show');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NEXT CASE / GAME OVER
+// ─────────────────────────────────────────────────────────────────────────────
+function nextCase(){
+  document.getElementById('result-overlay').classList.remove('show');
+
+  if(lives<=0){
+    showGameOver();
+    return;
+  }
+
+  caseIndex++;
+  if(caseIndex >= cases.length){
+    showGameOver();
+    return;
+  }
+
+  renderCase();
+}
+
+function showGameOver(){
+  clearInterval(timerInterval);
+  const pct = cases.length > 0 ? Math.round(correct/cases.length*100) : 0;
+
+  let grade, gradeClass, title, subtitle;
+  if(pct>=95&&maxStreak>=5){ grade='S RANK'; gradeClass='grade-s'; title='LEGENDARY'; subtitle='You\'d be a great SPF Anti-Scam officer.'; }
+  else if(pct>=80){ grade='A RANK'; gradeClass='grade-a'; title='SHARP EYES'; subtitle='Most scammers wouldn\'t fool you.'; }
+  else if(pct>=65){ grade='B RANK'; gradeClass='grade-b'; title='DECENT RADAR'; subtitle='A few slipped through. Review the cases.'; }
+  else if(pct>=50){ grade='C RANK'; gradeClass='grade-c'; title='NEEDS WORK'; subtitle='Scammers got you more than once.'; }
+  else { grade='F RANK'; gradeClass='grade-f'; title='GOT PLAYED'; subtitle='Time to study up before the real thing hits.'; }
+
+  document.getElementById('go-title').textContent = title;
+  document.getElementById('go-subtitle').textContent = subtitle;
+  document.getElementById('go-score').textContent = score.toLocaleString();
+  document.getElementById('go-correct').textContent = correct;
+  document.getElementById('go-wrong').textContent = wrong;
+  document.getElementById('go-flags').textContent = flagsSpotted;
+  document.getElementById('go-grade').textContent = grade;
+  document.getElementById('go-grade').className = 'go-grade '+gradeClass;
+
+  showScreen('gameover');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HUD HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+function renderLives(){
+  const cfg = DIFF_CONFIG[difficulty];
+  const maxLives = cfg.lives;
+  document.getElementById('hud-lives').innerHTML = Array.from({length:maxLives}).map((_,i)=>
+    `<span class="life ${i>=lives?'lost':''}">🛡️</span>`
+  ).join('');
+}
+
+function updateStreak(){
+  const el = document.getElementById('hud-streak');
+  if(!el) return;
+  el.textContent = `STREAK ${streak}`;
+  el.classList.toggle('hot', streak>=3);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// Init
+setDiff('agent');
+</script>
+</body>
+</html>
